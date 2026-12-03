@@ -32,7 +32,7 @@ export function noteSnippet(note, query, radius = 40) {
 }
 
 // Rooms matching the query by name or room code, sorted alphabetically
-// ("name") or by player count, highest first ("players"), ties by name.
+// ("name") or by active player count, highest first ("players"), ties by name.
 export function filterAndSortRooms(rooms, query, sortMode) {
   const q = query.trim().toLowerCase();
   const filtered = rooms.filter(
@@ -40,6 +40,6 @@ export function filterAndSortRooms(rooms, query, sortMode) {
   );
   const byName = (a, b) => a.roomname.localeCompare(b.roomname);
   return filtered.sort(
-    sortMode === "players" ? (a, b) => b.playerCount - a.playerCount || byName(a, b) : byName,
+    sortMode === "players" ? (a, b) => (b.activeCount || 0) - (a.activeCount || 0) || byName(a, b) : byName,
   );
 }

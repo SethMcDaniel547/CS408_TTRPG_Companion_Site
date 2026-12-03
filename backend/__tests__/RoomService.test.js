@@ -132,3 +132,20 @@ describe("RoomService ownership checks", () => {
     expect(members).toEqual([{ id: 7, username: "rogue" }]);
   });
 });
+
+describe("RoomService.listForAccount active players", () => {
+  it("reports how many players are currently connected to each room", async () => {
+    const roomRepo = {
+      listForAccount: jest.fn().mockResolvedValue([
+        { id: 1, roomname: "A", room_code: "ABCD2345", gm: 9, player_count: "3" },
+        { id: 2, roomname: "B", room_code: "WXYZ2345", gm: 9, player_count: "2" },
+      ]),
+    };
+    const presence = { countPresent: jest.fn((roomId) => (roomId === 1 ? 2 : 0)) };
+    const service = new RoomService(roomRepo, {}, {}, {}, {}, presence);
+
+    const rooms = await service.listForAccount(9);
+
+    expect(rooms.map((r) => [r.playerCount, r.activeCount])).toEqual([[3, 2], [2, 0]]);
+  });
+});

@@ -244,7 +244,7 @@ describe("authenticated room flow", () => {
     const res = await agent.get("/api/rooms");
     expect(res.status).toBe(200);
     expect(res.body.rooms).toEqual([
-      { id: 10, roomname: "Mine", roomCode: "ABCD2345", isGm: true, playerCount: 2 },
+      { id: 10, roomname: "Mine", roomCode: "ABCD2345", isGm: true, playerCount: 2, activeCount: 0 },
     ]);
   });
 

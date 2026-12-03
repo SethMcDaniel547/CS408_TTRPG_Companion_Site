@@ -156,7 +156,10 @@ class RoomService {
 
   async listForAccount(accountId) {
     const rows = await this.roomRepo.listForAccount(accountId);
-    return rows.map((row) => RoomService.view(row, accountId));
+    return rows.map((row) => ({
+      ...RoomService.view(row, accountId),
+      activeCount: this.presence ? this.presence.countPresent(row.id) : 0,
+    }));
   }
 
   async createRoom(accountId, roomname) {

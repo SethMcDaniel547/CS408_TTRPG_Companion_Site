@@ -34,6 +34,11 @@ class PresenceTracker {
     return true;
   }
 
+  // Number of distinct players currently connected to the room.
+  countPresent(roomId) {
+    return this.rooms.get(roomId)?.size || 0;
+  }
+
   isPresent(roomId, accountId) {
     return (this.rooms.get(roomId)?.get(accountId) || 0) > 0;
   }

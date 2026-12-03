@@ -52,3 +52,12 @@ describe("RoomService.updateStatus", () => {
     expect(memberRepo.updateStatus).not.toHaveBeenCalled();
   });
 });
+
+it('counts distinct present players per room', () => {
+  const presence = new PresenceTracker();
+  presence.connect(1, 2);
+  presence.connect(1, 2);
+  presence.connect(1, 3);
+  expect(presence.countPresent(1)).toBe(2);
+  expect(presence.countPresent(9)).toBe(0);
+});

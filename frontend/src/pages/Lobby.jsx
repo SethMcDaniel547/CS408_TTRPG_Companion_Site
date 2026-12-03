@@ -122,7 +122,7 @@ export default function Lobby() {
               onChange={(event) => setSortMode(event.target.value)}
             >
               <option value="name">Sort: A-Z</option>
-              <option value="players">Sort: Player Count</option>
+              <option value="players">Sort: Active Players</option>
             </select>
             <label className="visually-hidden" htmlFor="room-search">
               Search rooms
@@ -150,7 +150,7 @@ export default function Lobby() {
               visibleRooms.map((room) => {
                 const gmPresence = room.isGm ? "You are GM" : "GM present";
                 const players =
-                  room.playerCount === 1 ? "1 player" : `${room.playerCount} players`;
+                  `${room.activeCount} active of ${room.playerCount} ${room.playerCount === 1 ? "player" : "players"}`;
                 return (
                   <li className="room-item" key={room.id}>
                     <button
