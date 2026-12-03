@@ -202,4 +202,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .note-read { display: grid; gap: .4rem; grid-template-rows: auto auto 1fr; height: 100%; justify-items: start; }
 .note-read h3 { font-size: 1rem; margin: 0; overflow-wrap: anywhere; }
 .note-read-body { margin: 0; max-height: 100%; min-height: 0; overflow-wrap: anywhere; overflow-y: auto; white-space: pre-wrap; width: 100%; }
-.note-box-message { min-height: 1.3rem; }
+.note-box-message { min-height: 1.3rem; }.sidebar-search-toggle { background: none; border: 0; color: var(--muted-text-color); cursor: pointer; margin-left: .4rem; padding: .1rem .25rem; vertical-align: middle; }
+.sidebar-search-toggle:hover, .sidebar-search-toggle[aria-pressed="true"] { color: var(--primary-color); }
+.sidebar-search { display: grid; gap: .4rem; margin-bottom: .4rem; }
+.note-snippet { display: block; }

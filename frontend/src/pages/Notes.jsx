@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Api } from "../api.js";
 import { useCharacters } from "../context/CharacterContext.jsx";
-import { noteSnippet, searchNotes } from "../search.js";
 
 // Notes page (view 6), rendered inside SidebarLayout. The sidebar groups notes
-// under each character; this panel searches, reads, and edits them. Select a
+// under each character; this panel reads and edits them. Select a
 // note with ?note=ID, or start one for a character with ?newFor=CHARACTER_ID.
 export default function Notes() {
   const { characters, notes, setNotes, loading } = useCharacters();
@@ -22,7 +21,6 @@ export default function Notes() {
     : null;
   const editingKey = selected ? `note-${selected.id}` : draftCharacter ? `new-${draftCharacter.id}` : "none";
 
-  const [search, setSearch] = useState("");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [message, setMessage] = useState("");
@@ -35,8 +33,6 @@ export default function Notes() {
   }, [editingKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const characterName = (id) => characters.find((c) => c.id === id)?.name || "Unnamed";
-
-  const results = useMemo(() => searchNotes(notes, search), [notes, search]);
 
   async function handleSave(event) {
     event.preventDefault();
@@ -91,35 +87,6 @@ export default function Notes() {
           </Link>
         )}
       </div>
-
-      <label className="visually-hidden" htmlFor="notes-search">
-        Search notes
-      </label>
-      <input
-        id="notes-search"
-        type="search"
-        placeholder="Search notes by keyword..."
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-      />
-      {search.trim() && (
-        <ul className="note-results" aria-label="Search results">
-          {results.length === 0 ? (
-            <li className="room-empty">No notes match your search.</li>
-          ) : (
-            results.map((note) => (
-              <li key={note.id}>
-                <Link to={`/notes?note=${note.id}`}>
-                  {note.title} <span className="room-meta">({characterName(note.characterId)})</span>
-                  {noteSnippet(note, search) && (
-                    <span className="room-meta note-snippet"> {noteSnippet(note, search)}</span>
-                  )}
-                </Link>
-              </li>
-            ))
-          )}
-        </ul>
-      )}
 
       {editing ? (
         <form className="stacked-form" onSubmit={handleSave} aria-labelledby="notes-title">
