@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Api } from "../api.js";
 import { useCharacters } from "../context/CharacterContext.jsx";
+import { noteSnippet, searchNotes } from "../search.js";
 
 // Notes page (view 6), rendered inside SidebarLayout. The sidebar groups notes
 // under each character; this panel searches, reads, and edits them. Select a
@@ -35,14 +36,7 @@ export default function Notes() {
 
   const characterName = (id) => characters.find((c) => c.id === id)?.name || "Unnamed";
 
-  const results = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return [];
-    return notes.filter(
-      (note) =>
-        note.title.toLowerCase().includes(query) || note.body.toLowerCase().includes(query),
-    );
-  }, [notes, search]);
+  const results = useMemo(() => searchNotes(notes, search), [notes, search]);
 
   async function handleSave(event) {
     event.preventDefault();
@@ -104,7 +98,7 @@ export default function Notes() {
       <input
         id="notes-search"
         type="search"
-        placeholder="Search Notes..."
+        placeholder="Search notes by keyword..."
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
@@ -117,6 +111,9 @@ export default function Notes() {
               <li key={note.id}>
                 <Link to={`/notes?note=${note.id}`}>
                   {note.title} <span className="room-meta">({characterName(note.characterId)})</span>
+                  {noteSnippet(note, search) && (
+                    <span className="room-meta note-snippet"> {noteSnippet(note, search)}</span>
+                  )}
                 </Link>
               </li>
             ))

@@ -1,9 +1,10 @@
-ï»¿import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Api } from "../api.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useRoom } from "../context/RoomContext.jsx";
 import { useCharacters } from "../context/CharacterContext.jsx";
+import { filterAndSortRooms } from "../search.js";
 
 // Lobby dashboard (view 3). Owns the room list (the old `roomCache` global),
 // with client-side search + sort, plus the create/join forms. Opening a room
@@ -43,19 +44,7 @@ export default function Lobby() {
   }, [clearActiveRoom, loadRooms]);
 
   // Filter + sort, mirroring renderRoomList() + sortRooms().
-  const visibleRooms = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    const filtered = rooms.filter((room) => room.roomname.toLowerCase().includes(query));
-    const sorted = [...filtered];
-    if (sortMode === "players") {
-      sorted.sort(
-        (a, b) => b.playerCount - a.playerCount || a.roomname.localeCompare(b.roomname),
-      );
-    } else {
-      sorted.sort((a, b) => a.roomname.localeCompare(b.roomname));
-    }
-    return sorted;
-  }, [rooms, search, sortMode]);
+  const visibleRooms = useMemo(() => filterAndSortRooms(rooms, search, sortMode), [rooms, search, sortMode]);
 
   // Entering a room as a player records which character they are playing, so
   // everyone in the room sees that character in the player grid. The GM does
@@ -124,16 +113,16 @@ export default function Lobby() {
           <div className="lobby-controls">
             <h2>Your rooms</h2>
             <label className="visually-hidden" htmlFor="room-filter">
-              Filter rooms
+              Sort rooms
             </label>
             <select
               id="room-filter"
-              aria-label="Filter rooms"
+              aria-label="Sort rooms"
               value={sortMode}
               onChange={(event) => setSortMode(event.target.value)}
             >
-              <option value="name">Filter: Name</option>
-              <option value="players">Filter: Player Count</option>
+              <option value="name">Sort: A-Z</option>
+              <option value="players">Sort: Player Count</option>
             </select>
             <label className="visually-hidden" htmlFor="room-search">
               Search rooms
@@ -171,7 +160,7 @@ export default function Lobby() {
                     >
                       <span className="room-name">{room.roomname}</span>
                       <span className="room-meta">
-                        {gmPresence} Â· {players} Â· {room.roomCode}
+                        {gmPresence} · {players} · {room.roomCode}
                       </span>
                     </button>
                   </li>
