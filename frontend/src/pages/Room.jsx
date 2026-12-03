@@ -119,7 +119,7 @@ export default function Room() {
             <span>{isGm ? "Game Master" : "Player"}</span>
             {isGm && (
               <>
-                {" Â· "}
+                {" "}
                 <code>{activeRoom.roomCode}</code>
               </>
             )}

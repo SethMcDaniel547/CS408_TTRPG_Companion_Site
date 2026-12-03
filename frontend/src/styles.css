@@ -206,3 +206,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .sidebar-search-toggle:hover, .sidebar-search-toggle[aria-pressed="true"] { color: var(--primary-color); }
 .sidebar-search { display: grid; gap: .4rem; margin-bottom: .4rem; }
 .note-snippet { display: block; }
+
+/* Room notes box: no horizontal scroll, themed vertical scrollbars, truncated titles. */
+.note-list, .note-read-body, .note-title-preview, .sidebar-search .note-results { scrollbar-color: var(--primary-color) var(--page-background); scrollbar-width: thin; }
+.note-list::-webkit-scrollbar, .note-read-body::-webkit-scrollbar, .note-title-preview::-webkit-scrollbar { width: .6rem; }
+.note-list::-webkit-scrollbar-track, .note-read-body::-webkit-scrollbar-track, .note-title-preview::-webkit-scrollbar-track { background: var(--page-background); border-radius: .3rem; }
+.note-list::-webkit-scrollbar-thumb, .note-read-body::-webkit-scrollbar-thumb, .note-title-preview::-webkit-scrollbar-thumb { background: var(--primary-color); border-radius: .3rem; }
+.note-box-body, .note-list, .note-read { min-width: 0; }
+.note-list { grid-template-columns: minmax(0, 1fr); overflow-x: hidden; }
+.note-list-item { box-sizing: border-box; display: block; }
+.note-read-body { overflow-x: hidden; }
+.note-read h3 { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-title-form { display: grid; gap: .5rem; grid-template-rows: auto 1fr auto; height: 100%; min-width: 0; }
+.note-title-input { background: var(--page-background); border: .1rem solid var(--muted-text-color); border-radius: .25rem; box-sizing: border-box; color: var(--text-color); font: inherit; padding: .4rem .6rem; width: 100%; }
+.note-title-preview { color: var(--muted-text-color); font-size: .9rem; margin: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
+.sidebar-sub a, .note-results a { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

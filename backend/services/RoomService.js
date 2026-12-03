@@ -159,6 +159,7 @@ class RoomService {
     return rows.map((row) => ({
       ...RoomService.view(row, accountId),
       activeCount: this.presence ? this.presence.countPresent(row.id) : 0,
+      gmPresent: this.presence ? this.presence.isGmPresent(row.id) : false,
     }));
   }
 

@@ -148,7 +148,7 @@ export default function Lobby() {
               </li>
             ) : (
               visibleRooms.map((room) => {
-                const gmPresence = room.isGm ? "You are GM" : "GM present";
+                const gmPresence = room.isGm ? "You are GM" : room.gmPresent ? "GM present" : "GM away";
                 const players =
                   `${room.activeCount} active of ${room.playerCount} ${room.playerCount === 1 ? "player" : "players"}`;
                 return (
@@ -160,7 +160,7 @@ export default function Lobby() {
                     >
                       <span className="room-name">{room.roomname}</span>
                       <span className="room-meta">
-                        {gmPresence} · {players} · {room.roomCode}
+                        {gmPresence} &middot; {players} &middot; {room.roomCode}
                       </span>
                     </button>
                   </li>

@@ -141,11 +141,15 @@ describe("RoomService.listForAccount active players", () => {
         { id: 2, roomname: "B", room_code: "WXYZ2345", gm: 9, player_count: "2" },
       ]),
     };
-    const presence = { countPresent: jest.fn((roomId) => (roomId === 1 ? 2 : 0)) };
+    const presence = {
+      countPresent: jest.fn((roomId) => (roomId === 1 ? 2 : 0)),
+      isGmPresent: jest.fn((roomId) => roomId === 1),
+    };
     const service = new RoomService(roomRepo, {}, {}, {}, {}, presence);
 
     const rooms = await service.listForAccount(9);
 
     expect(rooms.map((r) => [r.playerCount, r.activeCount])).toEqual([[3, 2], [2, 0]]);
+    expect(rooms.map((r) => r.gmPresent)).toEqual([true, false]);
   });
 });

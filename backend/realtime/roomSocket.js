@@ -41,6 +41,7 @@ function attachRoomSocket(httpServer, { authService, roomService, presence, cook
       joinedRoomId = null;
       socket.leave(channel(roomId));
       socket.leave(accountChannel(roomId, accountId));
+      if (!isPlayer) presence.disconnectGm(roomId);
       if (isPlayer && presence.disconnect(roomId, accountId)) {
         io.to(channel(roomId)).emit("player:update", { accountId, present: false });
       }
@@ -66,6 +67,7 @@ function attachRoomSocket(httpServer, { authService, roomService, presence, cook
         isPlayer = !access.isGm;
         socket.join(channel(roomId));
         socket.join(accountChannel(roomId, accountId));
+        if (!isPlayer) presence.connectGm(roomId);
         if (isPlayer && presence.connect(roomId, accountId)) {
           socket.to(channel(roomId)).emit("player:update", { accountId, present: true });
         }

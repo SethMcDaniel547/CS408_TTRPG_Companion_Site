@@ -61,3 +61,14 @@ it('counts distinct present players per room', () => {
   expect(presence.countPresent(1)).toBe(2);
   expect(presence.countPresent(9)).toBe(0);
 });
+
+it('tracks whether the GM is connected to a room', () => {
+  const presence = new PresenceTracker();
+  expect(presence.isGmPresent(1)).toBe(false);
+  presence.connectGm(1);
+  presence.connectGm(1);
+  presence.disconnectGm(1);
+  expect(presence.isGmPresent(1)).toBe(true);
+  presence.disconnectGm(1);
+  expect(presence.isGmPresent(1)).toBe(false);
+});

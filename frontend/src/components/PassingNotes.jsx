@@ -20,11 +20,6 @@ function dropTargetAt(point) {
   return { kind: target.dataset.noteDrop, accountId: Number.parseInt(target.dataset.accountId, 10) };
 }
 
-function titleFor(text) {
-  const firstLine = text.trim().split("\n")[0].trim();
-  return (firstLine || "Passed note").slice(0, TITLE_MAX_LENGTH);
-}
-
 // Note passing for the game room. Type a note and press Done to crumple it into
 // a physics ball. Drag a ball onto another player's card to send it (it falls in
 // from the top of their screen), onto the note area to read or edit it, or onto
@@ -36,6 +31,10 @@ export default function PassingNotes({ socket, roomId, players, onNoteSent }) {
   const [writing, setWriting] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
   const [message, setMessage] = useState("");
+  // A ball dropped on the Save zone waits here until the player names it.
+  const [pendingSave, setPendingSave] = useState(null); // { text }
+  const [saveTitle, setSaveTitle] = useState("");
+  const [saving, setSaving] = useState(false);
 
   // The character being played here (the GM has none, so their active one).
   const characterId = players.find((p) => p.isSelf)?.characterId ?? activeCharacter?.id ?? null;
@@ -76,15 +75,33 @@ export default function PassingNotes({ socket, roomId, players, onNoteSent }) {
     }
   }
 
-  async function saveNote(ball, characterId) {
+  async function handleSaveSubmit(event) {
+    event.preventDefault();
+    const title = saveTitle.trim();
+    if (!title) {
+      setMessage("Give the note a title.");
+      return;
+    }
+    setSaving(true);
     try {
-      const { note } = await Api.createNote({ characterId, title: titleFor(ball.text), body: ball.text });
+      const { note } = await Api.createNote({ characterId, title, body: pendingSave.text });
       setNotes((current) => [...current, note]);
+      setPendingSave(null);
+      setSaveTitle("");
       setMessage("Note saved to your notes page.");
     } catch (error) {
       setMessage(error.message);
-      addBall(ball.text);
+    } finally {
+      setSaving(false);
     }
+  }
+
+  // Cancelling returns the note to the floor as a ball.
+  function handleSaveCancel() {
+    addBall(pendingSave.text);
+    setPendingSave(null);
+    setSaveTitle("");
+    setMessage("");
   }
 
   // Returns true when the drop consumed the ball.
@@ -123,7 +140,12 @@ export default function PassingNotes({ socket, roomId, players, onNoteSent }) {
         setMessage("Choose a character before saving notes.");
         return false;
       }
-      saveNote(ball, characterId);
+      if (pendingSave) addBall(pendingSave.text); // one title prompt at a time
+      setPendingSave({ text: ball.text });
+      setSaveTitle("");
+      setWriting(false);
+      setSelectedId(null);
+      setMessage("");
       return true;
     }
 
@@ -142,12 +164,13 @@ export default function PassingNotes({ socket, roomId, players, onNoteSent }) {
     <div className={`sidebar-box note-box${dragging ? " note-drop-target" : ""}`} data-note-drop="editor">
       {dragging && <div className="note-open-overlay">Open note</div>}
       <div className="sidebar-box-header">
-        <h2>{writing ? "Pass a note" : "Notes"}</h2>
+        <h2>{pendingSave ? "Name your note" : writing ? "Pass a note" : "Notes"}</h2>
         <button
           className="icon-button"
           type="button"
           aria-label={writing ? "Back to notes" : "Write a note to pass"}
           title={writing ? "Back to notes" : "Write a note to pass"}
+          disabled={Boolean(pendingSave)}
           onClick={() => {
             setWriting((current) => !current);
             setSelectedId(null);
@@ -159,7 +182,35 @@ export default function PassingNotes({ socket, roomId, players, onNoteSent }) {
       </div>
 
       <div className="note-box-body">
-        {writing ? (
+        {pendingSave ? (
+          <form className="note-title-form" onSubmit={handleSaveSubmit}>
+            <input
+              className="note-title-input"
+              required
+              autoFocus
+              maxLength={TITLE_MAX_LENGTH}
+              placeholder="Note title"
+              aria-label="Note title"
+              value={saveTitle}
+              onChange={(event) => setSaveTitle(event.target.value)}
+              disabled={saving}
+            />
+            <p className="note-title-preview">{pendingSave.text}</p>
+            <div className="form-actions">
+              <button className="button button-small" type="submit" disabled={saving}>
+                Save
+              </button>
+              <button
+                className="button button-small button-secondary"
+                type="button"
+                onClick={handleSaveCancel}
+                disabled={saving}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        ) : writing ? (
           <div className="note-write">
             <textarea
               className="note-input"
