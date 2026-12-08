@@ -123,7 +123,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .board-panel { background: var(--surface-color); border: .1rem solid var(--border-color); border-radius: .5rem; display: grid; gap: 1rem; padding: 1.5rem; }
 .room-subtitle { color: var(--muted-text-color); margin: 0; }
 .room-subtitle code { background: var(--page-background); border-radius: .25rem; color: var(--primary-color); letter-spacing: .1em; padding: .1rem .4rem; }
-.whiteboard { align-items: center; background: repeating-linear-gradient(45deg, #1d1830, #1d1830 10px, #201a35 10px, #201a35 20px); border: .1rem solid var(--border-color); border-radius: .5rem; color: var(--muted-text-color); display: flex; justify-content: center; min-height: 24rem; }
+.whiteboard { --board-w: 800; --token-base-px: 136; aspect-ratio: 16 / 10; background: repeating-linear-gradient(45deg, #1d1830, #1d1830 10px, #201a35 10px, #201a35 20px); border-radius: .5rem; box-shadow: 0 0 0 .1rem var(--border-color); min-width: 0; overflow: hidden; position: relative; width: 100%; }
 .drawing-tools, .sidebar-box { background: var(--page-background); border: .1rem solid var(--border-color); border-radius: .5rem; padding: 1rem; }
 .tools-label { color: var(--muted-text-color); display: block; font-size: .85rem; margin-bottom: .5rem; }
 .tool-row { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -221,3 +221,25 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .note-title-input { background: var(--page-background); border: .1rem solid var(--muted-text-color); border-radius: .25rem; box-sizing: border-box; color: var(--text-color); font: inherit; padding: .4rem .6rem; width: 100%; }
 .note-title-preview { color: var(--muted-text-color); font-size: .9rem; margin: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
 .sidebar-sub a, .note-results a { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Whiteboard: the canvas sits under the tokens. Tokens are positioned in % of
+   the board and scaled from the board's width (--board-w is set by the
+   component), so they follow window resizes without drifting. */
+.whiteboard-canvas { height: 100%; inset: 0; position: absolute; width: 100%; }
+.whiteboard-canvas-draw { cursor: crosshair; touch-action: none; }
+.board-token { position: absolute; transform: translate(-50%, -50%) scale(calc(var(--token-scale) * var(--board-w) / var(--token-base-px))); width: 8.5rem; z-index: 1; }
+.board-token-hidden { visibility: hidden; }
+.board-token .player-card { box-shadow: 0 .2rem .6rem rgba(0, 0, 0, .5); }
+.player-card-draggable { cursor: grab; touch-action: none; user-select: none; }
+.token-ghost { left: 0; opacity: .9; pointer-events: none; position: fixed; top: 0; z-index: 70; }
+body.token-dragging, body.token-dragging * { cursor: grabbing !important; user-select: none; }
+.dock-target { outline: .15rem dashed var(--primary-color); outline-offset: -.1rem; }
+
+/* Drawing tools */
+.tool-row { align-items: center; }
+.tool-sliders { gap: 1.5rem; margin-top: .75rem; }
+.swatch-row { align-items: center; display: flex; flex-wrap: wrap; gap: .35rem; margin-left: .5rem; }
+.swatch { border: .1rem solid var(--border-color); border-radius: 50%; cursor: pointer; height: 1.5rem; padding: 0; width: 1.5rem; }
+.swatch-active { outline: .15rem solid var(--primary-color); outline-offset: .1rem; }
+.color-input { background: none; border: 0; cursor: pointer; height: 1.75rem; padding: 0; width: 2rem; }
+.slider-label { align-items: center; color: var(--muted-text-color); display: flex; font-size: .85rem; gap: .5rem; }

@@ -11,6 +11,7 @@ const { createApp } = require("./app");
 const config = loadConfig();
 const pool = createPool(config);
 const { attachRoomSocket } = require("./realtime/roomSocket");
+const { BoardState } = require("./services/BoardState");
 
 const { app, ensureSchema, authService, roomService, presence } = createApp({ pool, config });
 
@@ -24,6 +25,7 @@ attachRoomSocket(server, {
   authService,
   roomService,
   presence,
+  board: new BoardState(),
   cookieName: config.sessionCookieName,
 });
 

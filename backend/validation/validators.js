@@ -119,6 +119,61 @@ function validateNotePass(body) {
   return { toAccountId, text: body.text };
 }
 
+const STROKE_BATCH_MAX_POINTS = 200;
+
+function isUnit(value) {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
+}
+
+// A batch of whiteboard stroke points. Coordinates are normalized 0..1 and the
+// brush size is a fraction of the board width.
+function validateStrokeBatch(body) {
+  const id = body?.id;
+  if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,40}$/.test(id)) {
+    throw new AppError("Invalid stroke.", 400);
+  }
+  if (body.tool !== "pen" && body.tool !== "erase") {
+    throw new AppError("Invalid drawing tool.", 400);
+  }
+  if (typeof body.color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(body.color)) {
+    throw new AppError("Invalid color.", 400);
+  }
+  if (typeof body.size !== "number" || !(body.size >= 0.001 && body.size <= 0.2)) {
+    throw new AppError("Invalid brush size.", 400);
+  }
+  if (!Array.isArray(body.points) || body.points.length < 1 || body.points.length > STROKE_BATCH_MAX_POINTS) {
+    throw new AppError("Invalid stroke points.", 400);
+  }
+  const points = body.points.map((point) => {
+    if (!Array.isArray(point) || point.length !== 2 || !isUnit(point[0]) || !isUnit(point[1])) {
+      throw new AppError("Invalid stroke points.", 400);
+    }
+    return [point[0], point[1]];
+  });
+  return { id, tool: body.tool, color: body.color.toLowerCase(), size: body.size, points };
+}
+
+// Where a token sits on the board. x and y both null means docked.
+function validateTokenPosition(body) {
+  const accountId = Number.parseInt(body?.accountId, 10);
+  if (!Number.isInteger(accountId) || accountId < 1) {
+    throw new AppError("Invalid player.", 400);
+  }
+  if (body.x === null && body.y === null) return { accountId, x: null, y: null };
+  if (!isUnit(body.x) || !isUnit(body.y)) {
+    throw new AppError("Invalid token position.", 400);
+  }
+  return { accountId, x: body.x, y: body.y };
+}
+
+// Token width as a fraction of the board width.
+function validateTokenScale(body) {
+  if (typeof body?.scale !== "number" || !(body.scale >= 0.04 && body.scale <= 0.3)) {
+    throw new AppError("Invalid token size.", 400);
+  }
+  return body.scale;
+}
+
 const TOKEN_MAX_BYTES = 2 * 1024 * 1024;
 
 // Detects the real image type from magic bytes rather than trusting the
@@ -163,6 +218,9 @@ module.exports = {
   validateNote,
   validateStatusUpdate,
   validateNotePass,
+  validateStrokeBatch,
+  validateTokenPosition,
+  validateTokenScale,
   validateTokenImage,
   validateCredentials,
   validateRoomName,

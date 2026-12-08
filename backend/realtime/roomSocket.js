@@ -2,7 +2,14 @@
 
 const { Server } = require("socket.io");
 const { parseCookies } = require("../middleware/cookies");
-const { validateStatusUpdate, validateNotePass } = require("../validation/validators");
+const { BoardState } = require("../services/BoardState");
+const {
+  validateStatusUpdate,
+  validateNotePass,
+  validateStrokeBatch,
+  validateTokenPosition,
+  validateTokenScale,
+} = require("../validation/validators");
 
 const channel = (roomId) => `room:${roomId}`;
 const accountChannel = (roomId, accountId) => `room:${roomId}:account:${accountId}`;
@@ -13,9 +20,17 @@ const accountChannel = (roomId, accountId) => `room:${roomId}:account:${accountI
 //   client -> server  "room:join"    { roomId }                      (ack)
 //                     "status:update" { roomId, statusText, grayedOut } (ack)
 //                     "note:pass"     { roomId, toAccountId, text }   (ack)
+//                     "board:stroke"  { roomId, id, tool, color, size, points } (GM only, ack)
+//                     "board:scale"   { roomId, scale }               (GM only, ack)
+//                     "board:undo"    { roomId }                      (GM only, ack)
+//                     "board:clear"   { roomId }                      (GM only, ack)
+//                     "token:set"     { roomId, accountId, x, y }     (GM: any player, player: self; ack)
 //   server -> client  "note:received" { text }  (recipient only)
 //                     "player:update" { accountId, present?, statusText?, grayedOut? }
-function attachRoomSocket(httpServer, { authService, roomService, presence, cookieName, logger = console }) {
+//                     "board:state"   { strokes, tokens, tokenScale } (to the joiner)
+//                     "board:stroke" / "board:scale" / "token:update"  (to everyone else)
+//                     "board:remove"  { id } / "board:clear"          (to everyone, GM included)
+function attachRoomSocket(httpServer, { authService, roomService, presence, cookieName, board = new BoardState(), logger = console }) {
   const io = new Server(httpServer, { serveClient: false });
 
   // Resolve the session cookie to an account id once per connection.
@@ -71,6 +86,7 @@ function attachRoomSocket(httpServer, { authService, roomService, presence, cook
         if (isPlayer && presence.connect(roomId, accountId)) {
           socket.to(channel(roomId)).emit("player:update", { accountId, present: true });
         }
+        socket.emit("board:state", board.getState(roomId));
       }),
     );
 
@@ -95,6 +111,72 @@ function attachRoomSocket(httpServer, { authService, roomService, presence, cook
       }),
     );
 
+    function requireJoined(payload) {
+      const roomId = Number.parseInt(payload?.roomId, 10);
+      if (roomId !== joinedRoomId) throw Object.assign(new Error("Join the room first."), { statusCode: 403 });
+      return roomId;
+    }
+
+    function requireGm() {
+      if (isPlayer) throw Object.assign(new Error("Only the GM can do that."), { statusCode: 403 });
+    }
+
+    // Vector stroke batches from the GM; relayed to everyone else as received.
+    socket.on("board:stroke", (payload, ack) =>
+      handle(ack, async () => {
+        const roomId = requireJoined(payload);
+        requireGm();
+        const batch = validateStrokeBatch(payload);
+        batch.points = board.addStroke(roomId, batch);
+        if (batch.points.length > 0) socket.to(channel(roomId)).emit("board:stroke", batch);
+      }),
+    );
+
+    // Undo removes the most recent stroke; clear removes all strokes. Both are
+    // broadcast to the whole room, including the GM, who then updates the same
+    // way everyone else does.
+    socket.on("board:undo", (payload, ack) =>
+      handle(ack, async () => {
+        const roomId = requireJoined(payload);
+        requireGm();
+        const id = board.undo(roomId);
+        if (id) io.to(channel(roomId)).emit("board:remove", { id });
+      }),
+    );
+
+    socket.on("board:clear", (payload, ack) =>
+      handle(ack, async () => {
+        const roomId = requireJoined(payload);
+        requireGm();
+        board.clearStrokes(roomId);
+        io.to(channel(roomId)).emit("board:clear");
+      }),
+    );
+
+    socket.on("board:scale", (payload, ack) =>
+      handle(ack, async () => {
+        const roomId = requireJoined(payload);
+        requireGm();
+        const scale = validateTokenScale(payload);
+        board.setTokenScale(roomId, scale);
+        socket.to(channel(roomId)).emit("board:scale", { scale });
+      }),
+    );
+
+    // Moves or docks a player's token. The GM may move any player's; a player
+    // only their own.
+    socket.on("token:set", (payload, ack) =>
+      handle(ack, async () => {
+        const roomId = requireJoined(payload);
+        const position = validateTokenPosition(payload);
+        if (isPlayer && position.accountId !== accountId) {
+          throw Object.assign(new Error("You can only move your own token."), { statusCode: 403 });
+        }
+        if (!isPlayer) await roomService.requireMember(roomId, position.accountId);
+        board.setToken(roomId, position.accountId, position.x, position.y);
+        socket.to(channel(roomId)).emit("token:update", position);
+      }),
+    );
     socket.on("room:leave", () => leave());
     socket.on("disconnect", () => leave());
   });

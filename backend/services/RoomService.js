@@ -94,6 +94,14 @@ class RoomService {
       throw new AppError("That player is not in this room.", 404);
     }
   }
+
+  // Throws unless the account is a player (member) in the room.
+  async requireMember(roomId, accountId) {
+    if (!(await this.memberRepo.isMember(roomId, accountId))) {
+      throw new AppError("That player is not in this room.", 404);
+    }
+  }
+
   // Saves a player's own status. The GM has no player card, so returns null.
   async updateStatus(roomId, accountId, { statusText, grayedOut }) {
     const room = await this.requireRoomAccess(roomId, accountId);
