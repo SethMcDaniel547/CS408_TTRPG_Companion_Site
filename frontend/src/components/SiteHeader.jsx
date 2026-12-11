@@ -1,4 +1,4 @@
-﻿import { Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useRoom } from "../context/RoomContext.jsx";
 
@@ -16,7 +16,7 @@ export default function SiteHeader() {
 
   return (
     <header className="site-header">
-      <Link className="brand" to="/" aria-label="TTRPG Companion home">
+      <Link className="brand" to={authenticated ? "/lobby" : "/"} aria-label={authenticated ? "Back to lobby" : "TTRPG Companion home"}>
         TTRPG Companion
       </Link>
       <nav className="site-nav" aria-label="Account navigation">

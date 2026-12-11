@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Api } from "../api.js";
 import { useCharacters } from "../context/CharacterContext.jsx";
+import { useRoom } from "../context/RoomContext.jsx";
 
 // Notes page (view 6), rendered inside SidebarLayout. The sidebar groups notes
 // under each character; this panel reads and edits them. Select a
@@ -10,8 +11,8 @@ export default function Notes() {
   const { characters, notes, setNotes, loading } = useCharacters();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  // Set by the room's "View all notes" link; kept while this page stays mounted.
-  const [fromRoom] = useState(Boolean(useLocation().state?.fromRoom));
+  // The button shows whenever a room is active, so it survives tab switches.
+  const { activeRoom } = useRoom();
 
   const noteId = Number.parseInt(params.get("note"), 10);
   const newFor = Number.parseInt(params.get("newFor"), 10);
@@ -81,7 +82,7 @@ export default function Notes() {
               ? `New note for ${draftCharacter.name || "Unnamed"}`
               : "Notes"}
         </h1>
-        {fromRoom && (
+        {activeRoom && (
           <Link className="button button-small button-secondary" to="/room">
             Return to room
           </Link>
