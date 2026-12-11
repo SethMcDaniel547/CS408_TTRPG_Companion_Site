@@ -256,7 +256,7 @@ body.token-dragging, body.token-dragging * { cursor: grabbing !important; user-s
 .drawing-tools [hidden] { display: none; }
 .drawing-tools #drawing-tools-body:not([hidden]) { margin-top: .6rem; }
 .undo-dot { border: .1rem solid var(--text-color); border-radius: 50%; display: inline-block; height: .7rem; margin-right: .4rem; width: .7rem; }
-.board-fullscreen-toggle { justify-self: end; }
+.board-fullscreen-toggle { align-self: start; justify-self: end; }
 
 /* Full screen whiteboard: fills the viewport, below the note layer (z-index 60)
    so passed notes still drop in from the top. */
