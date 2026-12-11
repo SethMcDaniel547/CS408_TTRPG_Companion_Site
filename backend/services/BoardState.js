@@ -62,16 +62,28 @@ class BoardState {
     }
   }
 
-  // Removes the most recently added stroke. Returns its id, or null if none.
-  undo(roomId) {
+  // Removes the most recently added stroke. With a color, removes the latest pen
+  // stroke of that color instead, so one color can be undone independently of the
+  // others. Returns the removed stroke's id, or null if there was nothing to undo.
+  undo(roomId, color = null) {
     const room = this.rooms.get(roomId);
-    const last = room?.strokes.pop();
-    if (!last) return null;
-    room.byId.delete(last.id);
-    room.pointCount -= last.points.length;
-    return last.id;
+    if (!room) return null;
+    let index = room.strokes.length - 1;
+    if (color) {
+      index = -1;
+      for (let i = room.strokes.length - 1; i >= 0; i -= 1) {
+        if (room.strokes[i].tool === "pen" && room.strokes[i].color === color) {
+          index = i;
+          break;
+        }
+      }
+    }
+    if (index < 0) return null;
+    const [removed] = room.strokes.splice(index, 1);
+    room.byId.delete(removed.id);
+    room.pointCount -= removed.points.length;
+    return removed.id;
   }
-
   // Removes every stroke. Tokens and token size are kept.
   clearStrokes(roomId) {
     const room = this.rooms.get(roomId);

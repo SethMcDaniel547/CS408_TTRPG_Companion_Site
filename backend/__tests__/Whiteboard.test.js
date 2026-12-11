@@ -4,7 +4,7 @@ const http = require("node:http");
 const { io: connect } = require("socket.io-client");
 const { BoardState, MAX_POINTS_PER_STROKE } = require("../services/BoardState");
 const { attachRoomSocket } = require("../realtime/roomSocket");
-const { validateStrokeBatch, validateTokenPosition, validateTokenScale } = require("../validation/validators");
+const { validateStrokeBatch, validateTokenPosition, validateTokenScale, validateUndoColor } = require("../validation/validators");
 
 const stroke = (overrides = {}) => ({
   id: "s1",
@@ -70,6 +70,24 @@ describe("BoardState", () => {
     expect(board.getState(1).tokens).toEqual({ 2: { x: 0.5, y: 0.5 } });
     expect(board.undo(1)).toBeNull();
     expect(board.undo(99)).toBeNull();
+  });
+
+  it("undoes only the latest pen stroke of a given color", () => {
+    const board = new BoardState();
+    board.addStroke(1, validateStrokeBatch(stroke({ id: "r1", color: "#e53935" })));
+    board.addStroke(1, validateStrokeBatch(stroke({ id: "w1", color: "#ffffff" })));
+    board.addStroke(1, validateStrokeBatch(stroke({ id: "r2", color: "#e53935" })));
+    board.addStroke(1, validateStrokeBatch(stroke({ id: "e1", tool: "erase", color: "#e53935" })));
+    expect(board.undo(1, "#e53935")).toBe("r2");
+    expect(board.undo(1, "#e53935")).toBe("r1");
+    expect(board.undo(1, "#e53935")).toBeNull();
+    expect(board.getState(1).strokes.map((s) => s.id)).toEqual(["w1", "e1"]);
+  });
+
+  it("validates the optional undo color", () => {
+    expect(validateUndoColor({})).toBeNull();
+    expect(validateUndoColor({ color: "#E53935" })).toBe("#e53935");
+    expect(() => validateUndoColor({ color: "red" })).toThrow("Invalid color.");
   });
 
   it("tracks token positions and docking per room", () => {

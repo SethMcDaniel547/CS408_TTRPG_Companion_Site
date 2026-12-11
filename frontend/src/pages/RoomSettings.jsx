@@ -93,7 +93,7 @@ export default function RoomSettings() {
             <li className="room-empty">No players yet.</li>
           ) : (
             members.map((member) => (
-              <li className="member-item" key={member.id}>
+              <li className={`member-item${selectedId === member.id ? " member-item-selected" : ""}`} key={member.id}>
                 <button
                   type="button"
                   className="member-select"

@@ -31,6 +31,7 @@ export default function Room() {
   const [brush, setBrush] = useState(DEFAULT_BRUSH);
   const boardRef = useRef(null);
   const sentTimer = useRef(null);
+  const [fullscreen, setFullscreen] = useState(false);
 
   // Briefly labels the recipient's card "Note sent".
   const handleNoteSent = useCallback((accountId) => {
@@ -117,16 +118,50 @@ export default function Room() {
   // Undo removes the last stroke and clear removes them all, for everyone. The
   // board updates when the server echoes the change back.
   const sendBoardCommand = useCallback(
-    (event) => {
+    (event, extra = {}) => {
       if (!socketRef.current || !activeRoom) return;
-      emitWithAck(socketRef.current, event, { roomId: activeRoom.id }).catch((error) => setRosterMessage(error.message));
+      emitWithAck(socketRef.current, event, { roomId: activeRoom.id, ...extra }).catch((error) => setRosterMessage(error.message));
     },
     [activeRoom],
   );
-  const handleUndo = useCallback(() => sendBoardCommand("board:undo"), [sendBoardCommand]);
+  // With the pen selected, undo only removes the latest stroke of that color.
+  const handleUndo = useCallback(
+    () => sendBoardCommand("board:undo", brush.tool === "pen" ? { color: brush.color } : {}),
+    [sendBoardCommand, brush.tool, brush.color],
+  );
   const handleClear = useCallback(() => {
     if (window.confirm("Clear the whole whiteboard for everyone? This cannot be undone.")) sendBoardCommand("board:clear");
   }, [sendBoardCommand]);
+
+  // "Full screen" fills the viewport with the board. It is a CSS overlay (below the
+  // note layer, so passed notes still drop in); the browser Fullscreen API is also
+  // requested where supported to hide the browser chrome.
+  const toggleFullscreen = useCallback(() => {
+    setFullscreen((value) => {
+      const next = !value;
+      if (next) document.documentElement.requestFullscreen?.().catch(() => {});
+      else if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+      return next;
+    });
+  }, []);
+  useEffect(() => {
+    if (!fullscreen) return undefined;
+    document.body.classList.add("board-fullscreen-lock");
+    const onKey = (event) => {
+      if (event.key === "Escape") setFullscreen(false);
+    };
+    // Leaving browser fullscreen (e.g. the Esc key) also leaves the overlay.
+    const onFullscreenChange = () => {
+      if (!document.fullscreenElement) setFullscreen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    return () => {
+      document.body.classList.remove("board-fullscreen-lock");
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("fullscreenchange", onFullscreenChange);
+    };
+  }, [fullscreen]);
 
   async function handleDeleteRoom() {
     if (!activeRoom) return;
@@ -143,8 +178,8 @@ export default function Room() {
 
   return (
     <section className="view split-view room-board-view" aria-labelledby="room-title">
-      <div className="board-panel">
-        <div className="split-header">
+      <div className={`board-panel${fullscreen ? " board-panel-fullscreen" : ""}`}>
+        <div className="split-header room-header">
           <h1 id="room-title">
             <span>{activeRoom.roomname}</span>
           </h1>
@@ -158,6 +193,14 @@ export default function Room() {
             )}
           </p>
         </div>
+        <button
+          className="button button-small button-secondary board-fullscreen-toggle"
+          type="button"
+          aria-pressed={fullscreen}
+          onClick={toggleFullscreen}
+        >
+          {fullscreen ? "Exit full screen" : "Full screen"}
+        </button>
         <Whiteboard
           socket={socket}
           roomId={activeRoom.id}
@@ -182,6 +225,7 @@ export default function Room() {
             onTokenScaleChange={setTokenScale}
             onUndo={handleUndo}
             onClear={handleClear}
+            floating={fullscreen}
           />
         )}
       </div>

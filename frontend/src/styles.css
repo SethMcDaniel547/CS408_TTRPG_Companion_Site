@@ -179,7 +179,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .card-icon-active, .card-icon-active:hover { color: var(--primary-color); filter: drop-shadow(0 0 .3rem var(--primary-color)); }
 
 /* Passing notes: physics balls live in a fixed layer over the whole viewport. */
-.note-ball-layer { inset: 0; overflow: hidden; pointer-events: none; position: fixed; z-index: 60; }
+.note-ball-layer { contain: layout paint; inset: 0; overflow: hidden; pointer-events: none; position: fixed; transform: translateZ(0); z-index: 60; }
 .note-ball { background: url("./assets/paper-ball.png") center / cover no-repeat; border-radius: 50%; filter: drop-shadow(0 .15rem .25rem rgba(0, 0, 0, .5)); cursor: grab; left: 0; pointer-events: auto; position: absolute; top: 0; touch-action: none; user-select: none; will-change: transform; }
 .note-ball-dragging { cursor: grabbing; }
 .note-save-zone { align-items: center; background: var(--surface-raised); border: .15rem dashed var(--primary-color); border-radius: .5rem 0 0 .5rem; color: var(--text-color); display: flex; flex-direction: column; gap: .4rem; height: 50vh; justify-content: center; opacity: 0; pointer-events: none; position: fixed; right: 0; text-align: center; top: 6vh; transition: opacity .15s; width: 3rem; z-index: 55; }
@@ -243,3 +243,49 @@ body.token-dragging, body.token-dragging * { cursor: grabbing !important; user-s
 .swatch-active { outline: .15rem solid var(--primary-color); outline-offset: .1rem; }
 .color-input { background: none; border: 0; cursor: pointer; height: 1.75rem; padding: 0; width: 2rem; }
 .slider-label { align-items: center; color: var(--muted-text-color); display: flex; font-size: .85rem; gap: .5rem; }
+
+/* ---- Final polish: phones, stacked layout, full screen, selection ---- */
+
+/* Selected player in room settings. */
+.member-item { border: .1rem solid transparent; }
+.member-item-selected { border-color: var(--primary-color); }
+.member-item .member-select { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Drawing tools: a collapsible panel so it takes little room on a phone. */
+.tools-toggle { align-items: center; background: none; border: 0; color: var(--text-color); cursor: pointer; display: flex; font: inherit; font-size: .9rem; justify-content: space-between; padding: 0; width: 100%; }
+.drawing-tools [hidden] { display: none; }
+.drawing-tools #drawing-tools-body:not([hidden]) { margin-top: .6rem; }
+.undo-dot { border: .1rem solid var(--text-color); border-radius: 50%; display: inline-block; height: .7rem; margin-right: .4rem; width: .7rem; }
+.board-fullscreen-toggle { justify-self: end; }
+
+/* Full screen whiteboard: fills the viewport, below the note layer (z-index 60)
+   so passed notes still drop in from the top. */
+body.board-fullscreen-lock { overflow: hidden; }
+.board-panel-fullscreen { align-content: center; background: var(--page-background); border: 0; border-radius: 0; height: 100dvh; inset: 0; justify-items: center; overflow: hidden; padding: .5rem; position: fixed; width: 100vw; z-index: 50; }
+.board-panel-fullscreen .room-header { clip: rect(0 0 0 0); clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
+.board-panel-fullscreen .whiteboard { width: min(100%, calc((100dvh - 1rem) * 1.6)); }
+.board-panel-fullscreen .board-fullscreen-toggle { opacity: .9; position: absolute; right: .75rem; top: .75rem; z-index: 3; }
+.drawing-tools-floating { bottom: .75rem; left: .75rem; max-height: 60dvh; max-width: calc(100% - 1.5rem); overflow: auto; position: absolute; z-index: 3; }
+
+/* The board needs room: stack the sidebar under it before it gets narrow. */
+@media (max-width: 64rem) {
+  .room-board-view { grid-template-columns: minmax(0, 1fr); }
+}
+/* Phone in landscape: stacked layout too (the side-by-side board is unusable). */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .split-view, .room-board-view { grid-template-columns: minmax(0, 1fr); }
+  body[data-wide] .page-content { max-width: none; }
+  body[data-wide="board"] .room-board-view { grid-template-columns: minmax(0, 1fr); }
+}
+/* Phone: reclaim space in the room by hiding the room name, role and code. */
+@media (max-width: 40rem), (orientation: landscape) and (max-height: 32rem) {
+  .room-header { clip: rect(0 0 0 0); clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
+  .room-board-view { gap: .75rem; }
+  .board-panel { padding: .75rem; gap: .6rem; }
+  .page-content { margin-top: 2vh; }
+  .drawing-tools { padding: .6rem .75rem; }
+}
+
+/* Contrast fixes (Lighthouse): button text on the header link and danger buttons. */
+.site-nav a.button { color: var(--button-text-color); }
+.button-danger { background: #a8402a; }

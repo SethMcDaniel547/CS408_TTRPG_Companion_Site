@@ -65,7 +65,7 @@ export function useNoteBalls({ onDrop }) {
       bodiesRef.current.forEach((body, id) => {
         const el = elementsRef.current.get(id);
         if (el) {
-          el.style.transform = `translate(${body.position.x - BALL_RADIUS}px, ${body.position.y - BALL_RADIUS}px) rotate(${body.angle}rad)`;
+          el.style.transform = `translate3d(${body.position.x - BALL_RADIUS}px, ${body.position.y - BALL_RADIUS}px, 0) rotate(${body.angle}rad)`;
         }
       });
       frame = requestAnimationFrame(tick);

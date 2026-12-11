@@ -153,6 +153,16 @@ function validateStrokeBatch(body) {
   return { id, tool: body.tool, color: body.color.toLowerCase(), size: body.size, points };
 }
 
+// Optional color for a per-color undo. Returns a lowercase #rrggbb, or null for
+// a plain "undo the last stroke".
+function validateUndoColor(body) {
+  if (body?.color === undefined || body.color === null) return null;
+  if (typeof body.color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(body.color)) {
+    throw new AppError("Invalid color.", 400);
+  }
+  return body.color.toLowerCase();
+}
+
 // Where a token sits on the board. x and y both null means docked.
 function validateTokenPosition(body) {
   const accountId = Number.parseInt(body?.accountId, 10);
@@ -219,6 +229,7 @@ module.exports = {
   validateStatusUpdate,
   validateNotePass,
   validateStrokeBatch,
+  validateUndoColor,
   validateTokenPosition,
   validateTokenScale,
   validateTokenImage,

@@ -7,6 +7,7 @@ const {
   validateStatusUpdate,
   validateNotePass,
   validateStrokeBatch,
+  validateUndoColor,
   validateTokenPosition,
   validateTokenScale,
 } = require("../validation/validators");
@@ -22,7 +23,7 @@ const accountChannel = (roomId, accountId) => `room:${roomId}:account:${accountI
 //                     "note:pass"     { roomId, toAccountId, text }   (ack)
 //                     "board:stroke"  { roomId, id, tool, color, size, points } (GM only, ack)
 //                     "board:scale"   { roomId, scale }               (GM only, ack)
-//                     "board:undo"    { roomId }                      (GM only, ack)
+//                     "board:undo"    { roomId, color? }              (GM only, ack)
 //                     "board:clear"   { roomId }                      (GM only, ack)
 //                     "token:set"     { roomId, accountId, x, y }     (GM: any player, player: self; ack)
 //   server -> client  "note:received" { text }  (recipient only)
@@ -139,7 +140,7 @@ function attachRoomSocket(httpServer, { authService, roomService, presence, cook
       handle(ack, async () => {
         const roomId = requireJoined(payload);
         requireGm();
-        const id = board.undo(roomId);
+        const id = board.undo(roomId, validateUndoColor(payload));
         if (id) io.to(channel(roomId)).emit("board:remove", { id });
       }),
     );

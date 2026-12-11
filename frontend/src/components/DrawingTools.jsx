@@ -1,20 +1,38 @@
+import { useState } from "react";
+
 export const DEFAULT_BRUSH = { tool: "pen", color: "#ffffff", size: 6 };
 export const BRUSH_SIZE_MIN = 1;
 export const BRUSH_SIZE_MAX = 60;
 export const TOKEN_SCALE_MIN = 0.04;
 export const TOKEN_SCALE_MAX = 0.3;
 
+// Phones (portrait width or landscape height) start with the tools collapsed.
+const COMPACT_QUERY = "(max-width: 40rem), (max-height: 32rem)";
+const startsCollapsed = () => typeof window !== "undefined" && window.matchMedia?.(COMPACT_QUERY).matches;
+
 const SWATCHES = ["#ffffff", "#e53935", "#fb8c00", "#fdd835", "#43a047", "#1e88e5", "#8e24aa", "#000000"];
 
 // GM-only tools for the whiteboard: pen (a round brush) and eraser, both using
 // the brush size; a color picker with a few quick swatches; and the size of
 // every player token on the board.
-export default function DrawingTools({ brush, onBrushChange, tokenScale, onTokenScaleChange, onUndo, onClear }) {
+export default function DrawingTools({ brush, onBrushChange, tokenScale, onTokenScaleChange, onUndo, onClear, floating = false }) {
+  const [open, setOpen] = useState(() => !startsCollapsed());
   const set = (changes) => onBrushChange({ ...brush, ...changes });
+  const undoesColor = brush.tool === "pen";
 
   return (
-    <div className="drawing-tools" aria-label="Drawing tools">
-      <span className="tools-label">Drawing tools</span>
+    <div className={`drawing-tools${floating ? " drawing-tools-floating" : ""}`} role="group" aria-label="Drawing tools">
+      <button
+        className="tools-toggle"
+        type="button"
+        aria-expanded={open}
+        aria-controls="drawing-tools-body"
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span>Drawing tools</span>
+        <span aria-hidden="true">{open ? "−" : "+"}</span>
+      </button>
+      <div id="drawing-tools-body" hidden={!open}>
       <div className="tool-row">
         <button
           className={`button button-small${brush.tool === "pen" ? "" : " button-secondary"}`}
@@ -32,8 +50,14 @@ export default function DrawingTools({ brush, onBrushChange, tokenScale, onToken
         >
           Erase
         </button>
-        <button className="button button-small button-secondary" type="button" onClick={onUndo}>
-          Undo
+        <button
+          className="button button-small button-secondary"
+          type="button"
+          onClick={onUndo}
+          title={undoesColor ? "Undo the last stroke of the selected color" : "Undo the last stroke"}
+        >
+          {undoesColor && <span className="undo-dot" style={{ background: brush.color }} aria-hidden="true" />}
+          {undoesColor ? "Undo color" : "Undo"}
         </button>
         <button className="button button-small button-secondary" type="button" onClick={onClear}>
           Clear
@@ -81,6 +105,7 @@ export default function DrawingTools({ brush, onBrushChange, tokenScale, onToken
             onChange={(event) => onTokenScaleChange(Number(event.target.value))}
           />
         </label>
+      </div>
       </div>
     </div>
   );
